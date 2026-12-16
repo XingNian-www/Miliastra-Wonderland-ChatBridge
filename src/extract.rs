@@ -885,7 +885,7 @@ mod tests {
         assert_eq!(chats[0].hall_id, Some(771_971_783_779_531_4243));
         assert_eq!(extract_hall_context(&hall), Some((771_971_783_779_531_4243, 16)));
 
-        // 7.3.0 实时私聊：#10=28604，#1 载荷 { #12 消息体 }
+        // 7.3.0 实时私聊：#10=28604，#1 载荷 { #3 消息体 }
         let priv_pkt = fb_for_test(
             10,
             &concat_for_test(&[
@@ -893,7 +893,7 @@ mod tests {
                 fb_for_test(
                     1,
                     &fb_for_test(
-                        12,
+                        3,
                         &concat_for_test(&[
                             fv_for_test(11, 200_000_002),
                             fv_for_test(6, 127_138_439),

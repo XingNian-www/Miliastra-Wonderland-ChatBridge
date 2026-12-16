@@ -1,6 +1,6 @@
 {
   "schema": "miliastra-chatbridge-game-config/v1",
-  "updatedAt": "2026-12-16T05:10:00Z",
+  "updatedAt": "2026-12-16T05:30:00Z",
   "envelope": [
     4746
   ],
@@ -43,7 +43,7 @@
       "innerType": 10,
       "payload": 1,
       "bodyHall": 5,
-      "bodyPrivate": 12,
+      "bodyPrivate": 3,
       "ts": 15,
       "fromUid": 11,
       "toUid": 6,

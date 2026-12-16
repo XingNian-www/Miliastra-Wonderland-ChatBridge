@@ -354,7 +354,7 @@ pub fn format_crc32(crc32: u32) -> String {
 pub fn default_config() -> GameConfig {
     GameConfig {
         schema: SCHEMA.to_owned(),
-        updated_at: Some("2026-12-16T05:10:00Z".to_owned()),
+        updated_at: Some("2026-12-16T05:30:00Z".to_owned()),
         envelope: vec![4746],
         versions: vec![
             GameVersion {
@@ -389,7 +389,7 @@ pub fn default_config() -> GameConfig {
                 inner_type: 10,
                 payload: 1,
                 body_hall: 5,
-                body_private: 12,
+                body_private: 3,
                 ts: 15,
                 from_uid: 11,
                 to_uid: 6,

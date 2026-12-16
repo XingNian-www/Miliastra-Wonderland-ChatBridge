@@ -1100,7 +1100,7 @@ internal static class Program {
         DebugOutbox.Disable("health flags regression");
         Check(SpinWait.SpinUntil(() => HealthReporter.FramesSent > before, WaitMs),
             "heartbeat continues after debug disable");
-        Check((LatestHealthFrame(sink).Flags & HealthReporter.FlagDebugDisabled) != 0,
+        Check(WaitForHealthFlag(sink, HealthReporter.FlagDebugDisabled, WaitMs),
             "debug disabled sets health flag bit2");
 
         // bit1：主通道 Reconnecting。
@@ -1112,7 +1112,7 @@ internal static class Program {
         before = HealthReporter.FramesSent;
         Check(SpinWait.SpinUntil(() => HealthReporter.FramesSent > before, WaitMs),
             "heartbeat continues while chat reconnects");
-        Check((LatestHealthFrame(sink).Flags & HealthReporter.FlagReconnecting) != 0,
+        Check(WaitForHealthFlag(sink, HealthReporter.FlagReconnecting, WaitMs),
             "reconnecting state sets health flag bit1");
 
         // bit3：聊天放弃任务达到上限（不触发 RequestReconnect，仅观察 flags）。

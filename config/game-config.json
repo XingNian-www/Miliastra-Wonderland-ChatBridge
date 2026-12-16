@@ -1,10 +1,25 @@
 {
   "schema": "miliastra-chatbridge-game-config/v1",
-  "updatedAt": "2026-11-04T04:30:00Z",
+  "updatedAt": "2026-12-16T05:10:00Z",
   "envelope": [
-    24007
+    4746
   ],
   "versions": [
+    {
+      "gameVersion": "7.3.0",
+      "exeCrc32": "d5de2b76",
+      "rva": {
+        "updateNormalProp": "0x0879acd0",
+        "newString": "0x00000000",
+        "findGameObject": "0x00000000",
+        "eventSystemUpdate": "0x00000000",
+        "simulatePointerClick": "0x00000000",
+        "toInt32": "0x14b56140",
+        "tcpStatePtr": "0x056f1670",
+        "sharedInfoPtr": "0x056f1678",
+        "decompress": "0x06d25f40"
+      }
+    },
     {
       "gameVersion": "7.2.0",
       "exeCrc32": "8cb60f3d",
@@ -22,6 +37,35 @@
     }
   ],
   "layouts": [
+    {
+      "id": "7.3",
+      "events": 10,
+      "innerType": 10,
+      "payload": 1,
+      "bodyHall": 5,
+      "bodyPrivate": 12,
+      "ts": 15,
+      "fromUid": 11,
+      "toUid": 6,
+      "text": 1822,
+      "hallCtx": 9,
+      "hallType": 1,
+      "hallId": 2,
+      "populationHall": 10,
+      "recordList": 10,
+      "recordUid": 1,
+      "recordName": 2,
+      "recordRemark": 17,
+      "innerHallChat": 26891,
+      "innerPrivateChat": 28604,
+      "innerPrivateHistory": 21887,
+      "innerHallPopulation": 22881,
+      "innerHallMembers": 2548,
+      "memberList": 4,
+      "memberUid": 1,
+      "memberName": 2,
+      "innerFriendList": 22832
+    },
     {
       "id": "7.2",
       "events": 12,

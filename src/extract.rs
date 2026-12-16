@@ -31,26 +31,27 @@ use crate::proto::{self, Fields};
 ///
 /// 只维护当前线上版本：旧的 2246 已不再订阅。
 /// 运行时可用 --cmd 覆盖，见 wanted_cmds。
-pub const CMD_ENVELOPE: u16 = 24007;
+pub const CMD_ENVELOPE: u16 = 4746;
 
 /// 需要订阅的所有 cmd（编译期默认值）。
 ///
-/// 7.2 的私聊已经并进信封（内层 28274），不再有独立的 486 直连通道
-/// ——实测 167 个全包抓取里 486 出现 0 次。游戏更新后这些编号会变，
-/// 运行时可用 --cmd 覆盖或用 game-config.json 的 envelope 覆盖。
+/// 7.2+ 的私聊已经并进信封，不再有独立的 486 直连通道。
+/// 游戏更新后这些编号会变，运行时可用 --cmd 覆盖或用 game-config.json 的 envelope 覆盖。
 pub const WANTED_CMDS: &[u16] = &[CMD_ENVELOPE];
 
-/// 运行时订阅表：覆盖值为空时回落到编译期默认。
+/// 运行时订阅表：未传 --cmd 覆盖时优先使用已加载的 game-config.json envelope。
 ///
-/// 覆盖值来自 --cmd 24007 或 game-config.json 的 envelope。
-/// 做成运行时可变的原因：游戏每次大版本更新都可能改 cmdId，
-/// 而重新编译宿主 + 换 metadata 的成本远高于改一行参数。
+/// 优先级：--cmd 参数 > game_config::active_envelope()（远程/缓存/内置默认）。
+/// 这样游戏大版本改信封 cmdId 后，只需更新 game-config.json 即可生效，无需重新编译。
 pub fn wanted_cmds(override_list: &[u16]) -> Vec<u16> {
-    if override_list.is_empty() {
-        WANTED_CMDS.to_vec()
-    } else {
-        override_list.to_vec()
+    if !override_list.is_empty() {
+        return override_list.to_vec();
     }
+    let configured = crate::game_config::active_envelope();
+    if !configured.is_empty() {
+        return configured.to_vec();
+    }
+    WANTED_CMDS.to_vec()
 }
 
 /// 运行期布局表：启动时由 game_config 安装，未安装时用内置默认。
@@ -848,5 +849,139 @@ mod tests {
             "没有 uid 的记录不能当昵称"
         );
         assert!(extract_friend_profiles(&packet).is_empty());
+    }
+
+    #[test]
+    fn extract_73_full_pipeline() {
+        // 7.3.0 大厅聊天：#10 事件，#10=26891，#1 载荷 { #5 消息体, #9 { #1=16, #2=hallId } }
+        let hall = fb_for_test(
+            10,
+            &concat_for_test(&[
+                fv_for_test(10, 26891),
+                fb_for_test(
+                    1,
+                    &concat_for_test(&[
+                        fb_for_test(
+                            5,
+                            &concat_for_test(&[
+                                fv_for_test(11, 200_000_001),
+                                fv_for_test(15, 1_797_395_867),
+                                fb_for_test(1822, "7.3大厅测试".as_bytes()),
+                            ]),
+                        ),
+                        fb_for_test(
+                            9,
+                            &concat_for_test(&[fv_for_test(1, 16), fv_for_test(2, 771_971_783_779_531_4243)]),
+                        ),
+                    ]),
+                ),
+            ]),
+        );
+        let chats = extract_chats(&hall);
+        assert_eq!(chats.len(), 1);
+        assert!(!chats[0].is_private);
+        assert_eq!(chats[0].from_uid, 200_000_001);
+        assert_eq!(chats[0].text, "7.3大厅测试");
+        assert_eq!(chats[0].hall_id, Some(771_971_783_779_531_4243));
+        assert_eq!(extract_hall_context(&hall), Some((771_971_783_779_531_4243, 16)));
+
+        // 7.3.0 实时私聊：#10=28604，#1 载荷 { #12 消息体 }
+        let priv_pkt = fb_for_test(
+            10,
+            &concat_for_test(&[
+                fv_for_test(10, 28604),
+                fb_for_test(
+                    1,
+                    &fb_for_test(
+                        12,
+                        &concat_for_test(&[
+                            fv_for_test(11, 200_000_002),
+                            fv_for_test(6, 127_138_439),
+                            fv_for_test(15, 1_797_395_900),
+                            fb_for_test(1822, "7.3私聊测试".as_bytes()),
+                        ]),
+                    ),
+                ),
+            ]),
+        );
+        let pchats = extract_chats(&priv_pkt);
+        assert_eq!(pchats.len(), 1);
+        assert!(pchats[0].is_private);
+        assert_eq!(pchats[0].to_uid, Some(127_138_439));
+        assert_eq!(pchats[0].text, "7.3私聊测试");
+
+        // 7.3.0 私聊历史快照（#10=21887）必须忽略
+        let hist = fb_for_test(
+            10,
+            &concat_for_test(&[
+                fv_for_test(10, 21887),
+                fb_for_test(
+                    1,
+                    &fb_for_test(
+                        3,
+                        &concat_for_test(&[
+                            fv_for_test(11, 200_000_002),
+                            fv_for_test(6, 127_138_439),
+                            fv_for_test(15, 1_797_000_000),
+                            fb_for_test(1822, "旧私聊".as_bytes()),
+                        ]),
+                    ),
+                ),
+            ]),
+        );
+        assert!(extract_chats(&hist).is_empty());
+
+        // 7.3.0 大厅人数/ID（#10=22881，载荷 #10）
+        let pop = fb_for_test(
+            10,
+            &concat_for_test(&[
+                fv_for_test(10, 22881),
+                fb_for_test(1, &fv_for_test(10, 771_971_783_779_531_4243)),
+            ]),
+        );
+        assert_eq!(extract_population_hall(&pop), Some(771_971_783_779_531_4243));
+
+        // 7.3.0 大厅成员（#10=2548，载荷 #4 { #1 uid, #2 昵称 }）
+        let members = fb_for_test(
+            10,
+            &concat_for_test(&[
+                fv_for_test(10, 2548),
+                fb_for_test(
+                    1,
+                    &fb_for_test(
+                        4,
+                        &concat_for_test(&[
+                            fv_for_test(1, 200_000_003),
+                            fb_for_test(2, "大厅成员甲".as_bytes()),
+                        ]),
+                    ),
+                ),
+            ]),
+        );
+        assert_eq!(extract_names(&members), vec![(200_000_003, "大厅成员甲".to_owned())]);
+
+        // 7.3.0 好友列表（#10=22832，载荷 #10 { #1 uid, #2 昵称, #17 备注 }）
+        let friends = fb_for_test(
+            10,
+            &concat_for_test(&[
+                fv_for_test(10, 22832),
+                fb_for_test(
+                    1,
+                    &fb_for_test(
+                        10,
+                        &concat_for_test(&[
+                            fv_for_test(1, 200_000_004),
+                            fb_for_test(2, "好友乙".as_bytes()),
+                            fb_for_test(17, "备注乙".as_bytes()),
+                        ]),
+                    ),
+                ),
+            ]),
+        );
+        let profiles = extract_friend_profiles(&friends);
+        assert_eq!(profiles.len(), 1);
+        assert_eq!(profiles[0].uid, 200_000_004);
+        assert_eq!(profiles[0].name.as_deref(), Some("好友乙"));
+        assert_eq!(profiles[0].remark.as_deref(), Some("备注乙"));
     }
 }

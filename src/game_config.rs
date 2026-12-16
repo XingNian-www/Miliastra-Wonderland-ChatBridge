@@ -354,52 +354,100 @@ pub fn format_crc32(crc32: u32) -> String {
 pub fn default_config() -> GameConfig {
     GameConfig {
         schema: SCHEMA.to_owned(),
-        updated_at: Some("2026-11-04T04:30:00Z".to_owned()),
-        envelope: vec![24007],
-        versions: vec![GameVersion {
-            game_version: "7.2.0".to_owned(),
-            exe_crc32: "8cb60f3d".to_owned(),
-            rva: RvaSpec {
-                update_normal_prop: 0x1217_8db0,
-                to_int32: 0x19b5_41a0,
-                tcp_state_ptr: 0x0586_d7e0,
-                shared_info_ptr: 0x0586_d7e8,
-                decompress: 0x06f0_f970,
-                ..RvaSpec::default()
+        updated_at: Some("2026-12-16T05:10:00Z".to_owned()),
+        envelope: vec![4746],
+        versions: vec![
+            GameVersion {
+                game_version: "7.3.0".to_owned(),
+                exe_crc32: "d5de2b76".to_owned(),
+                rva: RvaSpec {
+                    update_normal_prop: 0x0879_acd0,
+                    to_int32: 0x14b5_6140,
+                    tcp_state_ptr: 0x056f_1670,
+                    shared_info_ptr: 0x056f_1678,
+                    decompress: 0x06d2_5f40,
+                    ..RvaSpec::default()
+                },
             },
-        }],
-        layouts: vec![LayoutSpec {
-            id: "7.2".to_owned(),
-            events: 12,
-            inner_type: 2,
-            payload: 14,
-            body_hall: 5,
-            body_private: 4,
-            ts: 2,
-            from_uid: 1,
-            to_uid: 6,
-            text: 630,
-            hall_ctx: 4,
-            hall_type: 1,
-            hall_id: 2,
-            population_hall: 5,
-            // 好友列表 29281：载荷 #10 重复，每条 { #1 uid, #2 昵称, #6 签名, #17 备注 } 。
-            record_list: 10,
-            record_uid: 1,
-            record_name: 2,
-            record_remark: 17,
-            inner_hall_chat: Some(29636),
-            inner_private_chat: Some(28274),
-            inner_private_history: Some(25574),
-            // 大厅 id 补充包 7470：载荷只有 { #5 大厅id, #14 时间戳 }，进大厅时发一次。
-            inner_hall_population: Some(7470),
-            // 大厅成员列表 29039：载荷 #13 重复，每条 { #9 uid, #3 昵称 } 。
-            inner_hall_members: Some(29039),
-            member_list: 13,
-            member_uid: 9,
-            member_name: 3,
-            inner_friend_list: Some(29281),
-        }],
+            GameVersion {
+                game_version: "7.2.0".to_owned(),
+                exe_crc32: "8cb60f3d".to_owned(),
+                rva: RvaSpec {
+                    update_normal_prop: 0x1217_8db0,
+                    to_int32: 0x19b5_41a0,
+                    tcp_state_ptr: 0x0586_d7e0,
+                    shared_info_ptr: 0x0586_d7e8,
+                    decompress: 0x06f0_f970,
+                    ..RvaSpec::default()
+                },
+            },
+        ],
+        layouts: vec![
+            LayoutSpec {
+                id: "7.3".to_owned(),
+                events: 10,
+                inner_type: 10,
+                payload: 1,
+                body_hall: 5,
+                body_private: 12,
+                ts: 15,
+                from_uid: 11,
+                to_uid: 6,
+                text: 1822,
+                hall_ctx: 9,
+                hall_type: 1,
+                hall_id: 2,
+                population_hall: 10,
+                // 好友列表 22832：载荷 #10 重复，每条 { #1 uid, #2 昵称, #6 签名, #17 备注 } 。
+                record_list: 10,
+                record_uid: 1,
+                record_name: 2,
+                record_remark: 17,
+                inner_hall_chat: Some(26891),
+                inner_private_chat: Some(28604),
+                inner_private_history: Some(21887),
+                // 大厅人数/房间号包 22881：载荷 #10 为当前大厅 ID。
+                inner_hall_population: Some(22881),
+                // 大厅成员列表 2548：载荷 #4 重复，每条 { #1 uid, #2 昵称 } 。
+                inner_hall_members: Some(2548),
+                member_list: 4,
+                member_uid: 1,
+                member_name: 2,
+                inner_friend_list: Some(22832),
+            },
+            LayoutSpec {
+                id: "7.2".to_owned(),
+                events: 12,
+                inner_type: 2,
+                payload: 14,
+                body_hall: 5,
+                body_private: 4,
+                ts: 2,
+                from_uid: 1,
+                to_uid: 6,
+                text: 630,
+                hall_ctx: 4,
+                hall_type: 1,
+                hall_id: 2,
+                population_hall: 5,
+                // 好友列表 29281：载荷 #10 重复，每条 { #1 uid, #2 昵称, #6 签名, #17 备注 } 。
+                record_list: 10,
+                record_uid: 1,
+                record_name: 2,
+                record_remark: 17,
+                inner_hall_chat: Some(29636),
+                inner_private_chat: Some(28274),
+                inner_private_history: Some(25574),
+                // 大厅 id 补充包 7470：载荷只有 { #5 大厅id, #14 时间戳 }，进大厅时发一次。
+                inner_hall_population: Some(7470),
+                // 大厅成员列表 29039：载荷 #13 重复，每条 { #9 uid, #3 昵称 } 。
+                inner_hall_members: Some(29039),
+                member_list: 13,
+                member_uid: 9,
+                member_name: 3,
+                inner_friend_list: Some(29281),
+            },
+        ],
     }
 }
 
@@ -576,22 +624,27 @@ mod tests {
     fn default_config_is_valid_and_covers_current_game() {
         let config = default_config();
         config.validate().expect("内置配置必须自洽");
-        // 当前线上版本必须在表里，否则打包出来的程序开箱即不可用。
-        let rva = config.rva_for_crc(0x8cb6_0f3d).expect("7.2 的 RVA 表");
-        assert_eq!(rva.to_int32, 0x19b5_41a0);
-        assert_eq!(rva.decompress, 0x06f0_f970);
-        assert!(rva.is_valid());
+        // 当前线上版本（7.3.0）与上一版（7.2.0）必须在表里，开箱即用。
+        let rva73 = config.rva_for_crc(0xd5de_2b76).expect("7.3 的 RVA 表");
+        assert_eq!(rva73.to_int32, 0x14b5_6140);
+        assert_eq!(rva73.decompress, 0x06d2_5f40);
+        assert!(rva73.is_valid());
+        let rva72 = config.rva_for_crc(0x8cb6_0f3d).expect("7.2 的 RVA 表");
+        assert_eq!(rva72.to_int32, 0x19b5_41a0);
+        assert_eq!(rva72.decompress, 0x06f0_f970);
+        assert!(rva72.is_valid());
     }
 
     #[test]
     fn default_config_keeps_chat_layouts() {
         let config = default_config();
         let layout = config.layouts.first().expect("至少一套布局");
-        assert_eq!(layout.events, 12);
-        assert_eq!(layout.text, 630);
-        assert_eq!(layout.inner_hall_chat, Some(29636));
-        assert_eq!(layout.inner_private_chat, Some(28274), "实时私聊");
-        assert_eq!(layout.inner_private_history, Some(25574), "会话快照");
+        assert_eq!(layout.id, "7.3");
+        assert_eq!(layout.events, 10);
+        assert_eq!(layout.text, 1822);
+        assert_eq!(layout.inner_hall_chat, Some(26891));
+        assert_eq!(layout.inner_private_chat, Some(28604), "实时私聊");
+        assert_eq!(layout.inner_private_history, Some(21887), "会话快照");
     }
 
     #[test]

@@ -1,6 +1,6 @@
 {
   "schema": "miliastra-chatbridge-game-config/v1",
-  "updatedAt": "2026-12-16T05:30:00Z",
+  "updatedAt": "2026-12-16T05:40:00Z",
   "envelope": [
     4746
   ],
@@ -57,7 +57,7 @@
       "recordName": 2,
       "recordRemark": 17,
       "innerHallChat": 26891,
-      "innerPrivateChat": 28604,
+      "innerPrivateChat": 29197,
       "innerPrivateHistory": 21887,
       "innerHallPopulation": 22881,
       "innerHallMembers": 2548,

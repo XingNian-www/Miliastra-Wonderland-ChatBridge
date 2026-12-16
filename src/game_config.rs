@@ -354,7 +354,7 @@ pub fn format_crc32(crc32: u32) -> String {
 pub fn default_config() -> GameConfig {
     GameConfig {
         schema: SCHEMA.to_owned(),
-        updated_at: Some("2026-12-16T05:30:00Z".to_owned()),
+        updated_at: Some("2026-12-16T05:40:00Z".to_owned()),
         envelope: vec![4746],
         versions: vec![
             GameVersion {
@@ -404,7 +404,7 @@ pub fn default_config() -> GameConfig {
                 record_name: 2,
                 record_remark: 17,
                 inner_hall_chat: Some(26891),
-                inner_private_chat: Some(28604),
+                inner_private_chat: Some(29197),
                 inner_private_history: Some(21887),
                 // 大厅人数/房间号包 22881：载荷 #10 为当前大厅 ID。
                 inner_hall_population: Some(22881),
@@ -643,7 +643,7 @@ mod tests {
         assert_eq!(layout.events, 10);
         assert_eq!(layout.text, 1822);
         assert_eq!(layout.inner_hall_chat, Some(26891));
-        assert_eq!(layout.inner_private_chat, Some(28604), "实时私聊");
+        assert_eq!(layout.inner_private_chat, Some(29197), "实时私聊");
         assert_eq!(layout.inner_private_history, Some(21887), "会话快照");
     }
 

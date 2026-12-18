@@ -432,8 +432,9 @@ internal static class Program {
     }
 
     private static void TimeoutChecks() {
-        // 超时可配置且有上下界；默认值从旧的固定 500ms 提到 1500ms。
-        Check(PacketOutbox.DefaultSendTimeoutMs == 1500, "default chat send deadline is 1500ms");
+        // 超时可配置且有上下界；默认值从旧的固定 500ms 提到 5000ms，
+        // 避免宿主主循环同步日志/GC 抖动把一次短暂卡顿放大成断链重连。
+        Check(PacketOutbox.DefaultSendTimeoutMs == 5000, "default chat send deadline is 5000ms");
         Check(PacketOutbox.MinSendTimeoutMs > 0, "send deadline has a positive lower bound");
         Check(PacketOutbox.MaxSendTimeoutMs >= PacketOutbox.MinSendTimeoutMs,
             "send deadline upper bound is sane");

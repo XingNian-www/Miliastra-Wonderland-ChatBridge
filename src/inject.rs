@@ -220,21 +220,23 @@ fn supervise(
         tracing::info!("DLL 已连接，开始收包");
         let end = serve_connected(&peer, &mut stream, &rva, chat, cancelled, wanted_cmds)?;
 
-        // 会话结束：先撤销 attached，再关闭全部管道实例。必须关闭旧实例，
-        // 否则同名管道仍被占用，下一次 CreateNamedPipeW(FIRST_PIPE_INSTANCE) 失败。
+        // 会话结束：先撤销 attached，并对外反映断链 / reattachWaiting（/health 立即准确）；
+        // 随后按分支 retire 旧辅助管道（必须释放同名实例，否则下一轮 CreateNamedPipeW
+        // FIRST_PIPE_INSTANCE 失败），再尽快重建主通道等待 DLL 重连。
         connected.store(false, Ordering::Relaxed);
         crate::diag::dll_connected(false);
         drop(stream);
-        aux.retire(packets);
 
         match end {
             SessionEnd::Finished(reason) => {
                 // DLL 主动退出 / 协议错误 / 游戏退出：与旧实现一致，正常结束（退出码 0）。
+                aux.retire(packets);
                 tracing::info!("会话结束：{reason}");
                 return Ok(());
             }
             SessionEnd::PeerClosed(reason) => {
                 if !peer.alive() {
+                    aux.retire(packets);
                     crate::diag::note("pipe_closed", reason);
                     tracing::info!("{reason}，游戏已退出，结束会话");
                     return Err(crate::exit_code::Marked(crate::exit_code::Kind::GameExited).into());
@@ -250,6 +252,7 @@ fn supervise(
                              不会重启游戏，也不会重新注入",
                             reattach_window.as_secs()
                         );
+                        aux.retire(packets);
                         match wait_for_reattach(&peer, packets, health, cancelled, reattach_window)
                         {
                             Ok((pipe_stream, pipes)) => {
@@ -261,9 +264,11 @@ fn supervise(
                     }
                     PeerCloseAction::SessionLost => {
                         // 游戏还活着但已无重连机会：退出码 4，上游须人工重启游戏。
+                        aux.retire(packets);
                         return Err(session_end_error(&peer, reason));
                     }
                     PeerCloseAction::GameExited => {
+                        aux.retire(packets);
                         return Err(
                             crate::exit_code::Marked(crate::exit_code::Kind::GameExited).into()
                         );
@@ -1026,10 +1031,13 @@ impl AuxPipes {
     fn retire(&mut self, packets: &PacketControl) {
         use windows_sys::Win32::Foundation::{GENERIC_READ, GENERIC_WRITE};
 
+        // 辅助管道是可选增强，绝不能让它们的退出拖慢主通道重连：
+        // 正常路径线程 20ms 内退出，500ms 足够兜住；最坏总等待从 6s 降到 1.5s。
+        const AUX_RETIRE_JOIN_TIMEOUT: Duration = Duration::from_millis(500);
         // control：客户端读（server 是 PIPE_ACCESS_OUTBOUND）。
         wake_pipe_client(CONTROL_PIPE_NAME, GENERIC_READ);
         if let Some(handle) = self.control.take() {
-            join_bounded(handle, Duration::from_secs(2), "control");
+            join_bounded(handle, AUX_RETIRE_JOIN_TIMEOUT, "control");
         }
         packets.detach_control();
 
@@ -1037,14 +1045,14 @@ impl AuxPipes {
         self.debug_stop.store(true, Ordering::Release);
         wake_pipe_client(DEBUG_PIPE_NAME, GENERIC_WRITE);
         if let Some(handle) = self.debug.take() {
-            join_bounded(handle, Duration::from_secs(2), "debug");
+            join_bounded(handle, AUX_RETIRE_JOIN_TIMEOUT, "debug");
         }
 
         // health：客户端写（server 是 PIPE_ACCESS_INBOUND）。
         self.health_stop.store(true, Ordering::Release);
         wake_pipe_client(health::PIPE_NAME, GENERIC_WRITE);
         if let Some(handle) = self.health.take() {
-            join_bounded(handle, Duration::from_secs(2), "health");
+            join_bounded(handle, AUX_RETIRE_JOIN_TIMEOUT, "health");
         }
         // 会话结束/进入下一轮 reattach：dll 状态回到 unknown，直到新心跳。
         self.health_state.reset_session();
@@ -1971,21 +1979,26 @@ fn dispatch(chat: &ChatState, cmd: u16, payload: &[u8]) {
         extract::extract_chats(payload),
         extract::extract_friend_profiles(payload),
     );
-    let _ = cmd;
-    tracing::debug!(
-        "信封解析: hall={:?} names={} pop={:?} chats={} profiles={}",
-        halls,
-        names.len(),
-        population,
-        chats.len(),
-        profiles.len()
-    );
-    if halls.is_none()
-        && names.is_empty()
-        && population.is_none()
-        && chats.is_empty()
-        && profiles.is_empty()
-    {
+    let has_content = halls.is_some()
+        || !names.is_empty()
+        || population.is_some()
+        || !chats.is_empty()
+        || !profiles.is_empty();
+    if has_content {
+        tracing::debug!(
+            "信封解析: hall={:?} names={} pop={:?} chats={} profiles={}",
+            halls,
+            names.len(),
+            population,
+            chats.len(),
+            profiles.len()
+        );
+    } else {
+        // 绝大多数信封不含聊天/好友字段：只在 trace 级别逐包记录，避免 DEBUG 排障模式下
+        // 仍被每包一条日志淹没。
+        tracing::trace!("信封解析（空）: cmd={cmd}");
+    }
+    if !has_content {
         return;
     }
     // 阻塞线程里没有 tokio 上下文，用 Handle::block_on 进入运行时。

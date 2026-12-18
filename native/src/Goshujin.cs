@@ -65,7 +65,7 @@ internal static class PacketOutbox {
     private const int Capacity = 256;
 
     /// <summary>单次发送（写管道 + 读回执）的默认总超时（毫秒）。</summary>
-    internal const int DefaultSendTimeoutMs = 1500;
+    internal const int DefaultSendTimeoutMs = 5000;
 
     /// <summary>SendTimeoutMs 的下限；0/负数/过小值都会被钳到这里。</summary>
     internal const int MinSendTimeoutMs = 100;
@@ -110,7 +110,7 @@ internal static class PacketOutbox {
     /// <summary>
     /// 单次发送（写管道 + 读回执）的总超时，毫秒。0/负数会被钳到
     /// <see cref="MinSendTimeoutMs"/>，过大值钳到 <see cref="MaxSendTimeoutMs"/>；
-    /// 默认 1500ms（旧的固定 500ms 太容易把一次宿主卡顿放大成整局失效）。
+    /// 默认 5000ms（旧的固定 500ms / 1500ms 都太容易把一次宿主日志/IO 卡顿放大成断链重连）。
     /// </summary>
     internal static int SendTimeoutMs {
         get => Volatile.Read(ref _sendTimeoutMs);

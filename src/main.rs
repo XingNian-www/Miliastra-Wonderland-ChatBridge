@@ -368,8 +368,11 @@ const LOG_ROTATE_BYTES: u64 = 8 * 1024 * 1024;
 
 fn init_tracing(log_file: Option<std::path::PathBuf>) {
     use tracing_subscriber::{EnvFilter, fmt};
+    // 默认 info：逐包 DEBUG（每包一条写文件 + 写 stderr/stdout 重定向文件）在高吞吐时
+    // 会串主循环同步日志 IO，放大 DLL 等 ACK 超时断链的风险；排障时用
+    // RUST_LOG=miliastra_wonderland_chatbridge=debug（或 trace）显式开启。
     let filter = EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| EnvFilter::new("miliastra_wonderland_chatbridge=debug,warn"));
+        .unwrap_or_else(|_| EnvFilter::new("miliastra_wonderland_chatbridge=info,warn"));
     let writer = TeeWriter::new(log_file.as_deref());
     fmt()
         .with_env_filter(filter)
